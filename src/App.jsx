@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './supabaseClient';
 import Dashboard from './components/Dashboard';
 import TransactionForm from './components/TransactionForm';
@@ -14,7 +14,10 @@ const App = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [showCSVImport, setShowCSVImport] = useState(false);
-  const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved'
+  const [saveStatus, setSaveStatus] = useState('idle');
+  const [undoItem, setUndoItem] = useState(null);
+  const undoTimerRef = useRef(null);
+  const csvButtonRef = useRef(null);
 
   // Initial Fetch & Real-time Subscription
   useEffect(() => {
@@ -103,11 +106,11 @@ const App = () => {
 
   if (loading || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#e0e5ec] dark:bg-[#1a1d23]">
+      <div className="min-h-screen flex items-center justify-center bg-[#e0e5ec] dark:bg-[#1a1d23]" role="status" aria-label="Loading application">
         <div className="text-center space-y-4">
-          <div className="text-4xl animate-bounce">⚾</div>
-          <p className="font-black text-indigo-500 uppercase tracking-widest animate-pulse">
-            Establishing Secure Sync...
+          <div className="text-4xl animate-bounce" aria-hidden="true">⚾</div>
+          <p className="font-bold text-indigo-500 uppercase tracking-widest animate-pulse">
+            Connecting...
           </p>
         </div>
       </div>
@@ -125,11 +128,30 @@ const App = () => {
   };
 
   const deleteTransaction = (id) => {
+    // Save for undo
+    const itemToDelete = activeMonthData.expenses.find(e => e.id === id);
+    if (itemToDelete) {
+      setUndoItem({ item: itemToDelete, month: currentMonth });
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = setTimeout(() => setUndoItem(null), 4000);
+    }
+
     const updated = { ...data.monthlyData };
     const monthTarget = updated[currentMonth] || { expenses: [], limits: {} };
     monthTarget.expenses = monthTarget.expenses.filter(e => e.id !== id);
     updated[currentMonth] = monthTarget;
     setData(prev => ({ ...prev, monthlyData: updated }));
+  };
+
+  const undoDelete = () => {
+    if (!undoItem) return;
+    const updated = { ...data.monthlyData };
+    const monthTarget = updated[undoItem.month] || { expenses: [], limits: {} };
+    monthTarget.expenses = [undoItem.item, ...monthTarget.expenses];
+    updated[undoItem.month] = monthTarget;
+    setData(prev => ({ ...prev, monthlyData: updated }));
+    setUndoItem(null);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
   };
 
   const updateTransactionCategory = (id, newCategory) => {
@@ -168,115 +190,159 @@ const App = () => {
   };
 
   const saveStatusLabel = saveStatus === 'saving'
-    ? '⏳ Saving…'
+    ? 'Saving…'
     : saveStatus === 'saved'
-    ? '✅ Saved'
+    ? 'Saved'
     : null;
 
   return (
     <div className={`min-h-screen p-4 md:p-8 lg:p-12 transition-all duration-700 ${currentMonth === 'March' ? 'cubs-theme' : ''}`}>
+      <a href="#main-content" className="skip-nav">Skip to main content</a>
+
       <div className="max-w-7xl mx-auto space-y-10">
+        {/* ── HEADER ── */}
         <header className="flex flex-col md:flex-row justify-between items-center gap-6 px-4">
           <div className="flex flex-col">
-            <h1 className="text-4xl font-black tracking-tighter text-indigo-500">FINANCE_PRO 2026</h1>
-            <div className="flex items-center gap-3 mt-0.5">
-              <p className="text-[10px] uppercase tracking-[0.4em] opacity-40 font-bold">
-                Cloud Live Sync • Secure Connection
+            <h1 className="text-3xl md:text-4xl font-black tracking-tight text-indigo-500">
+              Finance Pro
+            </h1>
+            <div className="flex items-center gap-3 mt-1">
+              <p className="text-xs text-[--text-muted] font-medium">
+                Cloud synced
               </p>
-              {saveStatusLabel && (
-                <span className="text-[9px] font-black uppercase tracking-widest text-green-500 animate-pulse">
-                  {saveStatusLabel}
-                </span>
-              )}
+              <span
+                aria-live="polite"
+                aria-atomic="true"
+                className={`text-xs font-semibold transition-opacity ${
+                  saveStatusLabel ? 'opacity-100' : 'opacity-0'
+                } ${saveStatus === 'saving' ? 'text-amber-500' : 'text-green-500'}`}
+              >
+                {saveStatusLabel || '\u00A0'}
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="neu-flat p-2 flex items-center gap-2 overflow-x-auto max-w-xs no-scrollbar">
+          {/* Month navigation */}
+          <nav aria-label="Month navigation" className="flex items-center gap-1">
+            <div className="neu-flat p-1.5 flex items-center gap-1 overflow-x-auto max-w-sm no-scrollbar">
               {months.map(m => (
                 <button
                   key={m}
                   onClick={() => setCurrentMonth(m)}
-                  className={`px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${currentMonth === m ? 'text-indigo-500 neu-inset' : 'opacity-40 hover:opacity-100'}`}
+                  aria-current={currentMonth === m ? 'true' : undefined}
+                  aria-label={m}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all ${
+                    currentMonth === m
+                      ? 'text-indigo-500 neu-inset'
+                      : 'text-[--text-faint] hover:text-[--text-secondary]'
+                  }`}
                 >
                   {m.substring(0, 3)}
                 </button>
               ))}
             </div>
-          </div>
+          </nav>
 
           <div className="flex items-center gap-3">
             <button
+              ref={csvButtonRef}
               onClick={() => setShowCSVImport(true)}
-              className="neu-button px-5 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest text-indigo-500 hover:text-indigo-400 active:scale-95 transition-all"
+              className="neu-button px-5 py-3 rounded-2xl text-xs font-bold text-indigo-500 hover:text-indigo-400 active:scale-95 transition-all"
             >
-              📥 Import CSV
+              Import CSV
             </button>
             <button
               onClick={toggleDarkMode}
-              title="Toggle dark/light mode"
-              className="neu-button p-4 rounded-2xl text-[10px] font-black uppercase tracking-widest opacity-60 hover:opacity-100 active:scale-95 transition-all"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="neu-button p-3 rounded-2xl text-sm transition-all"
             >
-              {isDark ? '🌙 Dark' : '☀️ Light'}
+              {isDark ? '🌙' : '☀️'}
             </button>
           </div>
         </header>
 
+        {/* CSV Import Modal */}
         {showCSVImport && (
           <CSVImport
             categories={data.categories}
             onImport={(txns) => { addBulkTransactions(txns); }}
-            onClose={() => setShowCSVImport(false)}
+            onClose={() => {
+              setShowCSVImport(false);
+              csvButtonRef.current?.focus();
+            }}
           />
         )}
 
-        <Dashboard
-          income={data.income}
-          expenses={activeMonthData.expenses}
-          limits={activeMonthData.limits}
-          monthName={currentMonth}
-        />
+        {/* ── MAIN CONTENT ── */}
+        <main id="main-content">
+          <Dashboard
+            income={data.income}
+            expenses={activeMonthData.expenses}
+            limits={activeMonthData.limits}
+            monthName={currentMonth}
+          />
 
-        <div className="flex flex-col lg:flex-row gap-10 items-start">
-          <div className="w-full lg:w-1/3 space-y-10">
+          <div className="flex flex-col lg:flex-row gap-10 items-start mt-10">
+            <aside className="w-full lg:w-1/3 space-y-10" aria-label="Controls">
 
-            {/* Income input with $ prefix */}
-            <div className="neu-flat p-8 space-y-6">
-              <h3 className="text-[10px] font-bold opacity-40 uppercase tracking-widest text-indigo-500">Global Income</h3>
-              <div className="neu-inset p-4 flex items-center justify-between">
-                <span className="text-xs font-bold opacity-60">Monthly Base</span>
-                <div className="flex items-center gap-1">
-                  <span className="font-bold text-green-500">$</span>
-                  <input
-                    type="number"
-                    className="bg-transparent text-right focus:outline-none font-bold text-green-500 w-28"
-                    value={data.income}
-                    onChange={(e) => setData(prev => ({ ...prev, income: Number(e.target.value) }))}
-                  />
+              {/* Income input */}
+              <section className="neu-flat p-8 space-y-5" aria-labelledby="income-heading">
+                <h2 id="income-heading" className="text-xs font-bold text-[--text-muted] uppercase tracking-widest">
+                  Monthly Income
+                </h2>
+                <div className="neu-inset p-4 flex items-center justify-between">
+                  <label htmlFor="income-input" className="text-sm font-semibold text-[--text-muted]">Base</label>
+                  <div className="flex items-center gap-1">
+                    <span className="font-bold text-green-500" aria-hidden="true">$</span>
+                    <input
+                      id="income-input"
+                      type="number"
+                      aria-label="Monthly income amount"
+                      className="bg-transparent text-right font-bold text-green-500 w-28 text-lg"
+                      value={data.income}
+                      onChange={(e) => setData(prev => ({ ...prev, income: Number(e.target.value) }))}
+                    />
+                  </div>
                 </div>
-              </div>
-            </div>
+              </section>
 
-            <TransactionForm categories={data.categories} onAdd={addTransaction} />
-            <LimitManager
-              categories={data.categories}
-              limits={activeMonthData.limits}
-              income={data.income}
-              onUpdateLimit={updateLimit}
-            />
-          </div>
+              <TransactionForm categories={data.categories} onAdd={addTransaction} />
+              <LimitManager
+                categories={data.categories}
+                limits={activeMonthData.limits}
+                income={data.income}
+                onUpdateLimit={updateLimit}
+              />
+            </aside>
 
-          <div className="w-full lg:w-2/3">
-            <SummaryTable
-              expenses={activeMonthData.expenses}
-              categoryLimits={activeMonthData.limits}
-              categories={data.categories}
-              onDelete={deleteTransaction}
-              onUpdateCategory={updateTransactionCategory}
-            />
+            <section className="w-full lg:w-2/3" aria-label="Transaction history">
+              <SummaryTable
+                expenses={activeMonthData.expenses}
+                categoryLimits={activeMonthData.limits}
+                categories={data.categories}
+                onDelete={deleteTransaction}
+                onUpdateCategory={updateTransactionCategory}
+              />
+            </section>
           </div>
-        </div>
+        </main>
       </div>
+
+      {/* Undo toast */}
+      {undoItem && (
+        <div
+          className="undo-toast fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 px-5 py-3 rounded-2xl shadow-lg"
+          role="alert"
+        >
+          <span className="text-sm font-medium">Transaction deleted</span>
+          <button
+            onClick={undoDelete}
+            className="text-sm font-bold text-indigo-400 dark:text-indigo-600 hover:underline"
+          >
+            Undo
+          </button>
+        </div>
+      )}
     </div>
   );
 };

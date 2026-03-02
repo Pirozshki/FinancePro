@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 
 // Maps Chase credit card categories to FinancePro categories
 const CHASE_CATEGORY_MAP = {
@@ -15,7 +15,7 @@ const CHASE_CATEGORY_MAP = {
   'Fees & Adjustments': '⚡ Utilities',
 };
 
-// Keyword matching for checking account exports (which have no Category column)
+// Keyword matching for checking account exports
 const DESCRIPTION_KEYWORD_MAP = [
   { keywords: ['FRYS', 'KROGER', 'JEWEL', 'TRADER JOE', 'ALDI', 'PETES FRESH', 'WHOLE FOODS', 'MARIANO', 'INSTACART', 'DOLLAR TREE', 'SCHNUCKS'], category: '🛒 Groceries' },
   { keywords: ['STARBUCKS', 'COFFEE', 'PANERA', 'PORTILLO', 'JERSEY MIKE', 'NANCYS PIZZA', 'NANCYS PIZZERIA', 'GRAZIANO', 'TST*', 'HOOLIGANS', 'MAROUF', 'HARAZ', 'PEIXOTO', 'GOST', 'BILLY GOAT', 'CIELO CONCESSIONS', 'RESTAURANT', 'PIZZERIA', 'TAVERN'], category: '🍔 Dining Out' },
@@ -28,7 +28,6 @@ const DESCRIPTION_KEYWORD_MAP = [
   { keywords: ['LOWE\'S', 'LOWES', 'HOME DEPOT'], category: '🏠 Rent/Mortgage' },
 ];
 
-// Fallback: match category from description keywords (for checking account CSVs)
 const matchByDescription = (description) => {
   if (!description) return null;
   const upper = description.toUpperCase();
@@ -38,7 +37,6 @@ const matchByDescription = (description) => {
   return null;
 };
 
-// Parses a single CSV line, respecting quoted fields
 const parseCSVLine = (line) => {
   const cols = [];
   let current = '';
@@ -52,7 +50,6 @@ const parseCSVLine = (line) => {
   return cols;
 };
 
-// Converts MM/DD/YYYY → YYYY-MM-DD
 const toISODate = (dateStr) => {
   const parts = dateStr.replace(/"/g, '').split('/');
   if (parts.length === 3) {
@@ -113,10 +110,47 @@ const parseChaseCSV = (text) => {
 };
 
 const CSVImport = ({ categories, onImport, onClose }) => {
-  const [step, setStep] = useState('upload'); // 'upload' | 'review' | 'done'
+  const [step, setStep] = useState('upload');
   const [transactions, setTransactions] = useState([]);
   const [error, setError] = useState('');
   const fileRef = useRef();
+  const modalRef = useRef();
+  const closeButtonRef = useRef();
+
+  // Focus trap + Escape to close
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = modalRef.current.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    // Focus close button on mount
+    setTimeout(() => closeButtonRef.current?.focus(), 50);
+
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const handleFile = (e) => {
     const file = e.target.files[0];
@@ -136,7 +170,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
         return;
       }
 
-      // When no category matched, leave category empty so the user is prompted
       const withCategories = parsed.map(t => ({
         ...t,
         category: t.suggestedCategory || '',
@@ -157,7 +190,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
   };
 
   const handleImport = () => {
-    // Assign first category as absolute last-resort fallback for any still-uncategorized rows
     const toImport = transactions.map(t => ({
       ...t,
       category: t.category || categories[0],
@@ -172,24 +204,32 @@ const CSVImport = ({ categories, onImport, onClose }) => {
     new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="neu-flat p-8 w-full max-w-3xl max-h-[88vh] flex flex-col gap-6">
+    <div
+      className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="csv-dialog-title"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div ref={modalRef} className="neu-flat p-8 w-full max-w-3xl max-h-[88vh] flex flex-col gap-6">
 
         {/* Header */}
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-xl font-black text-indigo-500 uppercase tracking-tighter">
+            <h2 id="csv-dialog-title" className="text-xl font-black text-indigo-500 uppercase tracking-tight">
               Chase CSV Import
             </h2>
-            <p className="text-[10px] opacity-40 uppercase tracking-widest mt-1">
+            <p className="text-xs text-[--text-muted] mt-1">
               {step === 'upload' && 'Upload your Chase transaction export'}
               {step === 'review' && `${transactions.length} expenses found — review categories before importing`}
               {step === 'done'   && `${transactions.length} transactions imported across your monthly ledgers`}
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             onClick={onClose}
-            className="neu-button p-3 rounded-2xl text-xs font-black opacity-50 hover:opacity-100"
+            aria-label="Close import dialog"
+            className="neu-button p-3 rounded-2xl text-sm font-bold text-[--text-muted] hover:text-[--text-primary]"
           >
             ✕
           </button>
@@ -198,12 +238,12 @@ const CSVImport = ({ categories, onImport, onClose }) => {
         {/* ── UPLOAD STEP ── */}
         {step === 'upload' && (
           <div className="flex flex-col items-center justify-center gap-6 py-10">
-            <div className="text-5xl">🏦</div>
+            <div className="text-5xl" aria-hidden="true">🏦</div>
             <div className="text-center space-y-2">
-              <p className="text-sm font-bold text-gray-500 dark:text-gray-300">
+              <p className="text-sm font-semibold text-[--text-secondary]">
                 How to get your Chase CSV:
               </p>
-              <ol className="text-[10px] opacity-50 space-y-1 text-left list-decimal list-inside">
+              <ol className="text-xs text-[--text-muted] space-y-1 text-left list-decimal list-inside">
                 <li>Go to chase.com and sign in</li>
                 <li>Open your checking or credit card account</li>
                 <li>Click <strong>Download</strong> (top right of transactions)</li>
@@ -212,12 +252,12 @@ const CSVImport = ({ categories, onImport, onClose }) => {
               </ol>
             </div>
             {error && (
-              <p className="text-[10px] text-red-500 font-bold text-center max-w-sm">{error}</p>
+              <p className="text-xs text-red-500 font-semibold text-center max-w-sm" role="alert">{error}</p>
             )}
-            <input ref={fileRef} type="file" accept=".csv,.CSV,text/csv" className="hidden" onChange={handleFile} />
+            <input ref={fileRef} type="file" accept=".csv,.CSV,text/csv" className="hidden" onChange={handleFile} aria-label="Choose CSV file" />
             <button
               onClick={() => fileRef.current.click()}
-              className="neu-button px-8 py-4 rounded-2xl font-black text-indigo-600 uppercase tracking-widest text-xs"
+              className="neu-button px-8 py-4 rounded-2xl font-bold text-indigo-600 uppercase tracking-wide text-sm"
             >
               Choose CSV File
             </button>
@@ -227,11 +267,10 @@ const CSVImport = ({ categories, onImport, onClose }) => {
         {/* ── REVIEW STEP ── */}
         {step === 'review' && (
           <>
-            {/* Warning banner if any transactions need category review */}
             {needsReviewCount > 0 && (
-              <div className="neu-inset px-4 py-3 flex items-center gap-2">
-                <span className="text-amber-500">⚠️</span>
-                <p className="text-[10px] font-bold text-amber-500">
+              <div className="neu-inset px-4 py-3 flex items-center gap-2" role="alert">
+                <span className="text-amber-500" aria-hidden="true">⚠️</span>
+                <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">
                   {needsReviewCount} transaction{needsReviewCount !== 1 ? 's' : ''} couldn't be auto-categorized — select a category before importing.
                 </p>
               </div>
@@ -240,38 +279,38 @@ const CSVImport = ({ categories, onImport, onClose }) => {
             <div className="overflow-y-auto flex-1">
               <table className="w-full text-left border-separate border-spacing-y-2">
                 <thead>
-                  <tr className="text-[10px] uppercase tracking-widest opacity-40">
-                    <th className="px-3">Date</th>
-                    <th className="px-3">Description</th>
-                    <th className="px-3 text-right">Amount</th>
-                    <th className="px-3">Category</th>
+                  <tr className="text-xs uppercase tracking-wide text-[--text-faint]">
+                    <th scope="col" className="px-3">Date</th>
+                    <th scope="col" className="px-3">Description</th>
+                    <th scope="col" className="px-3 text-right">Amount</th>
+                    <th scope="col" className="px-3">Category</th>
                   </tr>
                 </thead>
                 <tbody>
                   {transactions.map((t, i) => (
-                    <tr key={i} className={t.needsReview ? 'opacity-100' : ''}>
-                      <td className="px-3 py-2 text-[10px] font-bold opacity-40 whitespace-nowrap">
+                    <tr key={i}>
+                      <td className="px-3 py-2 text-xs font-medium text-[--text-muted] whitespace-nowrap">
                         {formatDate(t.date)}
                       </td>
-                      <td className="px-3 py-2 text-xs font-bold text-gray-600 dark:text-gray-300 max-w-[180px] truncate" title={t.description}>
+                      <td className="px-3 py-2 text-sm font-semibold text-[--text-primary] max-w-[180px] truncate" title={t.description}>
                         {t.description}
                       </td>
-                      <td className="px-3 py-2 text-right font-black text-indigo-500 text-sm whitespace-nowrap">
+                      <td className="px-3 py-2 text-right font-black text-indigo-500 text-sm whitespace-nowrap tabular-nums">
                         ${t.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="px-3 py-2">
                         <select
                           value={t.category}
                           onChange={e => updateCategory(i, e.target.value)}
-                          className={`neu-inset px-2 py-1.5 bg-transparent focus:outline-none text-[10px] font-bold appearance-none cursor-pointer w-full ${
+                          aria-label={`Category for ${t.description}`}
+                          className={`neu-inset px-2 py-1.5 bg-transparent text-xs font-semibold appearance-none cursor-pointer w-full ${
                             !t.category
                               ? 'text-amber-500 border border-amber-500/30 rounded'
                               : t.isAutoMatched
                               ? 'text-indigo-500'
-                              : 'text-gray-400'
+                              : 'text-[--text-muted]'
                           }`}
                         >
-                          {/* Placeholder for unmatched transactions */}
                           {!t.category && (
                             <option value="" disabled>— Select category —</option>
                           )}
@@ -286,15 +325,15 @@ const CSVImport = ({ categories, onImport, onClose }) => {
               </table>
             </div>
 
-            <p className="text-[9px] opacity-40 italic">
-              Categories in indigo were auto-matched. <span className="text-amber-500">Amber</span> rows need a category selected. Adjust anything that looks off before importing.
+            <p className="text-xs text-[--text-faint] italic">
+              Indigo categories were auto-matched. <span className="text-amber-500">Amber</span> rows need a category selected.
             </p>
 
             <button
               onClick={handleImport}
-              className="neu-button w-full py-4 rounded-2xl font-black text-indigo-600 uppercase tracking-widest text-xs"
+              className="neu-button w-full py-4 rounded-2xl font-bold text-indigo-600 uppercase tracking-wide text-sm"
             >
-              Import {transactions.length} Transactions →
+              Import {transactions.length} Transactions
             </button>
           </>
         )}
@@ -302,14 +341,14 @@ const CSVImport = ({ categories, onImport, onClose }) => {
         {/* ── DONE STEP ── */}
         {step === 'done' && (
           <div className="flex flex-col items-center justify-center gap-4 py-12">
-            <div className="text-5xl">✅</div>
-            <p className="font-black text-indigo-500 uppercase tracking-widest text-sm">Import Complete</p>
-            <p className="text-[10px] opacity-40 text-center">
+            <div className="text-5xl" aria-hidden="true">✅</div>
+            <p className="font-black text-indigo-500 uppercase tracking-wide text-sm">Import Complete</p>
+            <p className="text-xs text-[--text-muted] text-center">
               {transactions.length} transactions added. Each one was placed in its correct month automatically.
             </p>
             <button
               onClick={onClose}
-              className="neu-button px-8 py-4 rounded-2xl font-black text-indigo-600 uppercase tracking-widest text-xs mt-4"
+              className="neu-button px-8 py-4 rounded-2xl font-bold text-indigo-600 uppercase tracking-wide text-sm mt-4"
             >
               Done
             </button>

@@ -19,71 +19,100 @@ const TransactionForm = ({ categories, onAdd }) => {
   const isIncome = form.type === 'income';
 
   return (
-    <form onSubmit={handleSubmit} className="neu-flat p-8 space-y-6">
+    <form onSubmit={handleSubmit} className="neu-flat p-8 space-y-5" aria-labelledby="quick-entry-heading">
       <div className="space-y-1">
-        <h2 className="text-xl font-black text-indigo-600 dark:text-indigo-400">Quick Entry</h2>
-        <p className="text-[10px] uppercase tracking-widest opacity-40">Log daily spending or income</p>
+        <h2 id="quick-entry-heading" className="text-lg font-black text-indigo-500">Quick Entry</h2>
+        <p className="text-xs text-[--text-muted]">Log daily spending or income</p>
       </div>
 
       {/* Income / Expense toggle */}
-      <div className="space-y-1">
-        <label className="text-[10px] font-bold opacity-40 ml-2 uppercase">Type</label>
+      <fieldset>
+        <legend className="text-xs font-semibold text-[--text-muted] mb-1.5">Type</legend>
         <div className="neu-inset flex rounded-xl overflow-hidden">
           <button
             type="button"
             onClick={() => setForm(f => ({ ...f, type: 'expense' }))}
-            className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all ${
-              !isIncome ? 'text-red-500' : 'opacity-30 hover:opacity-60'
+            aria-pressed={!isIncome}
+            className={`flex-1 py-3 text-xs font-bold uppercase tracking-wide transition-all ${
+              !isIncome ? 'text-red-500' : 'text-[--text-faint] hover:text-[--text-secondary]'
             }`}
           >
             − Expense
           </button>
-          <div className="w-px bg-current opacity-10" />
+          <div className="w-px bg-current opacity-10" aria-hidden="true" />
           <button
             type="button"
             onClick={() => setForm(f => ({ ...f, type: 'income' }))}
-            className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all ${
-              isIncome ? 'text-green-500' : 'opacity-30 hover:opacity-60'
+            aria-pressed={isIncome}
+            className={`flex-1 py-3 text-xs font-bold uppercase tracking-wide transition-all ${
+              isIncome ? 'text-green-500' : 'text-[--text-faint] hover:text-[--text-secondary]'
             }`}
           >
             + Income
           </button>
         </div>
-      </div>
+      </fieldset>
 
       <div className="space-y-4">
-        <div className="space-y-1">
-          <label className="text-[10px] font-bold opacity-40 ml-2 uppercase">Description</label>
+        {/* Description */}
+        <div className="space-y-1.5">
+          <label htmlFor="txn-desc" className="text-xs font-semibold text-[--text-muted]">
+            Description
+          </label>
           <input
+            id="txn-desc"
             type="text"
             placeholder={isIncome ? 'e.g. Freelance Payment' : 'e.g. Sloan Park Tickets'}
-            className="neu-inset w-full p-4 bg-transparent focus:outline-none dark:text-white placeholder:opacity-30"
+            className="neu-inset w-full p-4 bg-transparent dark:text-white placeholder:text-[--text-faint] text-sm"
             value={form.description}
             onChange={(e) => setForm(f => ({ ...f, description: e.target.value }))}
           />
         </div>
 
+        {/* Date */}
+        <div className="space-y-1.5">
+          <label htmlFor="txn-date" className="text-xs font-semibold text-[--text-muted]">
+            Date
+          </label>
+          <input
+            id="txn-date"
+            type="date"
+            className="neu-inset w-full p-4 bg-transparent dark:text-white text-sm"
+            value={form.date}
+            onChange={(e) => setForm(f => ({ ...f, date: e.target.value }))}
+          />
+        </div>
+
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <label className="text-[10px] font-bold opacity-40 ml-2 uppercase">Amount</label>
+          {/* Amount */}
+          <div className="space-y-1.5">
+            <label htmlFor="txn-amount" className="text-xs font-semibold text-[--text-muted]">
+              Amount
+            </label>
             <div className="neu-inset flex items-center px-4 gap-1">
-              <span className={`font-bold text-sm ${isIncome ? 'text-green-500' : 'text-indigo-500'}`}>$</span>
+              <span className={`font-bold text-sm ${isIncome ? 'text-green-500' : 'text-indigo-500'}`} aria-hidden="true">$</span>
               <input
+                id="txn-amount"
                 type="number"
                 placeholder="0.00"
-                className={`w-full py-4 bg-transparent focus:outline-none font-bold ${isIncome ? 'text-green-500' : 'text-indigo-500'}`}
+                step="0.01"
+                min="0"
+                className={`w-full py-4 bg-transparent font-bold text-sm ${isIncome ? 'text-green-500' : 'text-indigo-500'}`}
                 value={form.amount}
                 onChange={(e) => setForm(f => ({ ...f, amount: e.target.value }))}
               />
             </div>
           </div>
 
-          {/* Category only shown for expenses */}
+          {/* Category — expenses only */}
           {!isIncome && (
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold opacity-40 ml-2 uppercase">Category</label>
+            <div className="space-y-1.5">
+              <label htmlFor="txn-category" className="text-xs font-semibold text-[--text-muted]">
+                Category
+              </label>
               <select
-                className="neu-inset w-full p-4 bg-transparent focus:outline-none text-xs appearance-none"
+                id="txn-category"
+                className="neu-inset w-full p-4 bg-transparent text-sm appearance-none"
                 value={form.category}
                 onChange={(e) => setForm(f => ({ ...f, category: e.target.value }))}
               >
@@ -98,7 +127,7 @@ const TransactionForm = ({ categories, onAdd }) => {
 
       <button
         type="submit"
-        className={`neu-button w-full py-4 rounded-2xl font-black uppercase tracking-widest text-xs active:scale-95 transition-all ${
+        className={`neu-button w-full py-4 rounded-2xl font-bold uppercase tracking-wide text-sm active:scale-95 transition-all ${
           isIncome
             ? 'text-green-600 hover:text-green-500'
             : 'text-indigo-600 hover:text-indigo-500'

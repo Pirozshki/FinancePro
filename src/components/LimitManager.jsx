@@ -7,56 +7,78 @@ const LimitManager = ({ categories, limits, income, onUpdateLimit }) => {
   const isOverBudget = totalBudgeted > income;
 
   return (
-    <div className="neu-flat p-8 space-y-6">
+    <section className="neu-flat p-8 space-y-5" aria-labelledby="targets-heading">
       <div className="space-y-1">
-        <h3 className="text-sm font-black opacity-40 uppercase tracking-widest text-indigo-500">Monthly Targets</h3>
-        <p className="text-[10px] opacity-50 italic">Set a spending ceiling for each category</p>
+        <h2 id="targets-heading" className="text-sm font-black text-indigo-500 uppercase tracking-wide">
+          Monthly Targets
+        </h2>
+        <p className="text-xs text-[--text-muted]">Set a spending ceiling for each category</p>
       </div>
 
       {/* Summary bar */}
       <div className="space-y-2">
-        <div className="flex justify-between text-[9px] font-bold opacity-50">
+        <div className="flex justify-between text-xs font-semibold text-[--text-muted]">
           <span>
             ${totalBudgeted.toLocaleString()} budgeted
           </span>
-          <span className={isOverBudget ? 'text-red-500 opacity-100' : ''}>
+          <span className={isOverBudget ? 'text-red-500' : ''}>
             {isOverBudget
               ? `$${(totalBudgeted - income).toLocaleString()} over income`
               : `$${remaining.toLocaleString()} unallocated`}
           </span>
         </div>
-        <div className="neu-inset h-2 w-full p-px">
+        <div
+          className="neu-inset h-2 w-full p-px"
+          role="progressbar"
+          aria-valuenow={Math.round(budgetPct)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${Math.round(budgetPct)}% of income budgeted`}
+        >
           <div
-            className={`h-full rounded-full transition-all duration-700 ${isOverBudget ? 'bg-red-500' : budgetPct >= 90 ? 'bg-amber-500' : 'bg-indigo-500'}`}
+            className={`h-full rounded-full transition-all duration-700 ${
+              isOverBudget ? 'bg-red-500' : budgetPct >= 90 ? 'bg-amber-500' : 'bg-indigo-500'
+            }`}
             style={{ width: `${budgetPct}%` }}
           />
         </div>
       </div>
 
       <div className="space-y-3 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
-        {categories.map(cat => (
-          <div key={cat} className="flex items-center justify-between gap-3">
-            <span className="text-[10px] font-bold opacity-70 flex-1 min-w-0 truncate" title={cat}>{cat}</span>
-            <div className="neu-inset flex items-center gap-1 px-3 py-2 shrink-0">
-              <span className="text-[10px] font-bold text-indigo-500 opacity-60">$</span>
-              <input
-                type="number"
-                min="0"
-                step="50"
-                placeholder="0"
-                value={limits[cat] || ''}
-                onChange={(e) => onUpdateLimit(cat, Number(e.target.value) || 0)}
-                className="bg-transparent focus:outline-none text-xs font-bold text-indigo-500 text-right w-20"
-              />
+        {categories.map(cat => {
+          const inputId = `limit-${cat.replace(/\s+/g, '-').toLowerCase()}`;
+          return (
+            <div key={cat} className="flex items-center justify-between gap-3">
+              <label
+                htmlFor={inputId}
+                className="text-xs font-semibold text-[--text-muted] flex-1 min-w-0 truncate"
+                title={cat}
+              >
+                {cat}
+              </label>
+              <div className="neu-inset flex items-center gap-1 px-3 py-2 shrink-0">
+                <span className="text-xs font-bold text-indigo-500/60" aria-hidden="true">$</span>
+                <input
+                  id={inputId}
+                  type="number"
+                  min="0"
+                  step="50"
+                  placeholder="0"
+                  aria-label={`Budget limit for ${cat}`}
+                  value={limits[cat] || ''}
+                  onChange={(e) => onUpdateLimit(cat, Number(e.target.value) || 0)}
+                  className="bg-transparent text-sm font-bold text-indigo-500 text-right w-20"
+                />
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <p className="text-[9px] opacity-30 italic text-center">
-        Targets drive the "Projected Left" stat and category bars above
+      <p className="text-xs text-[--text-faint] italic text-center">
+        Targets drive the Savings Potential stat and category progress bars
       </p>
-    </div>
+    </section>
   );
 };
 

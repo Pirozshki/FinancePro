@@ -8,77 +8,160 @@
   --neu-light: #ffffff;
   --neu-shadow: #a3b1c6;
   --accent: #6366f1;
+  --text-primary: #1e293b;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
 }
 
 .dark {
   --neu-bg: #1a1d23;
   --neu-light: #242932;
   --neu-shadow: #111317;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
 }
 
-/* Ensure transition is smooth across the whole app */
+/* Smooth transitions — exclude focus ring so it appears instantly */
 * {
   transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
+/* Skip navigation link */
+.skip-nav {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  z-index: 100;
+}
+.skip-nav:focus {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  width: auto;
+  height: auto;
+  padding: 12px 24px;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 12px;
+  z-index: 9999;
+  outline: none;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
 body {
   background-color: var(--neu-bg);
-  color: #4a5568;
+  color: var(--text-secondary);
   font-family: 'Inter', sans-serif;
   transition: background-color 0.4s ease;
 }
 
 .dark body {
-  color: #e2e8f0;
+  color: var(--text-secondary);
+}
+
+/* Global focus ring — replaces removed outlines */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Input-specific focus ring (inset style) */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 8px;
 }
 
 @layer components {
   .neu-flat {
     background: var(--neu-bg);
-    box-shadow: 12px 12px 24px var(--neu-shadow), 
+    box-shadow: 12px 12px 24px var(--neu-shadow),
                -12px -12px 24px var(--neu-light);
-    border-radius: 30px;
+    border-radius: 24px;
   }
 
   .neu-inset {
     background: var(--neu-bg);
-    box-shadow: inset 8px 8px 16px var(--neu-shadow), 
+    box-shadow: inset 8px 8px 16px var(--neu-shadow),
                 inset -8px -8px 16px var(--neu-light);
     border-radius: 16px;
   }
 
   .neu-button {
     background: var(--neu-bg);
-    box-shadow: 6px 6px 12px var(--neu-shadow), 
+    box-shadow: 6px 6px 12px var(--neu-shadow),
                -6px -6px 12px var(--neu-light);
     @apply transition-all duration-200 active:scale-95 hover:text-indigo-500;
   }
+  .neu-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Undo toast */
+  .undo-toast {
+    animation: slideUp 0.3s ease-out, fadeOut 0.3s ease-in 3.7s forwards;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes fadeOut {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+  }
+
+  /* Custom scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--text-faint);
+    border-radius: 4px;
+  }
+
+  /* Hide scrollbar utility */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
   /* Custom Cubs Theme for March */
-.cubs-theme {
-  --accent: #0E3386; /* Cubs Blue */
-  --highlight: #CC3433; /* Cubs Red */
-}
+  .cubs-theme {
+    --accent: #0E3386; /* Cubs Blue */
+    --highlight: #CC3433; /* Cubs Red */
+  }
 
-.cubs-theme .text-indigo-500, 
-.cubs-theme .text-indigo-600 {
-  color: var(--accent) !important;
-}
+  .cubs-theme .text-indigo-500,
+  .cubs-theme .text-indigo-600 {
+    color: var(--accent) !important;
+  }
 
-.cubs-theme .bg-indigo-500 {
-  background-color: var(--accent) !important;
-}
+  .cubs-theme .bg-indigo-500 {
+    background-color: var(--accent) !important;
+  }
 
-.cubs-theme .neu-button {
-  border-bottom: 3px solid var(--highlight);
-}
+  .cubs-theme .neu-button {
+    border-bottom: 3px solid var(--highlight);
+  }
 
-.cubs-theme h1 {
-  text-shadow: 2px 2px 0px rgba(204, 52, 51, 0.2);
-}
+  .cubs-theme h1 {
+    text-shadow: 2px 2px 0px rgba(204, 52, 51, 0.2);
+  }
 
-/* Add a subtle grass-green gradient to the background for Spring Training vibes */
-.cubs-theme body {
-  background: radial-gradient(circle at top right, #e0e5ec, #d4dbdf);
-}
+  .cubs-theme body {
+    background: radial-gradient(circle at top right, #e0e5ec, #d4dbdf);
+  }
 }
