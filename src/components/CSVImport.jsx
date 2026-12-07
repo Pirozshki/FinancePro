@@ -1,113 +1,9 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-
-// Maps Chase credit card categories to FinancePro categories
-const CHASE_CATEGORY_MAP = {
-  'Food & Drink': '🍔 Dining Out',
-  'Groceries': '🛒 Groceries',
-  'Travel': '✈️ Travel',
-  'Gas': '🚗 Transport',
-  'Automotive': '🚗 Transport',
-  'Bills & Utilities': '⚡ Utilities',
-  'Home': '🏠 Rent/Mortgage',
-  'Mortgage & Rent': '🏠 Rent/Mortgage',
-  'Entertainment': '🎢 Kids/Family',
-  'Health & Wellness': '🛒 Groceries',
-  'Fees & Adjustments': '⚡ Utilities',
-};
-
-// Keyword matching for checking account exports
-const DESCRIPTION_KEYWORD_MAP = [
-  { keywords: ['FRYS', 'KROGER', 'JEWEL', 'TRADER JOE', 'ALDI', 'PETES FRESH', 'WHOLE FOODS', 'MARIANO', 'INSTACART', 'DOLLAR TREE', 'SCHNUCKS'], category: '🛒 Groceries' },
-  { keywords: ['STARBUCKS', 'COFFEE', 'PANERA', 'PORTILLO', 'JERSEY MIKE', 'NANCYS PIZZA', 'NANCYS PIZZERIA', 'GRAZIANO', 'TST*', 'HOOLIGANS', 'MAROUF', 'HARAZ', 'PEIXOTO', 'GOST', 'BILLY GOAT', 'CIELO CONCESSIONS', 'RESTAURANT', 'PIZZERIA', 'TAVERN'], category: '🍔 Dining Out' },
-  { keywords: ['SHELL', 'CHEVRON', 'CIRCLE K', 'CASEY', 'GAS N WASH', 'SCHOOLHOUSE GAS'], category: '🚗 Transport' },
-  { keywords: ['COMCAST', 'XFINITY', 'NICOR GAS', 'COMED', 'VERIZON', 'PLANET FITNESS', 'AT&T'], category: '⚡ Utilities' },
-  { keywords: ['WEALTHFRONT', 'QAPITAL', 'FID BKG', 'ILD529', 'FIDELITY'], category: '💰 Savings' },
-  { keywords: ['SLOAN PARK', 'CHICAGO CUBS', 'CIELO', '2SLOAN', 'LEVY@ SLOAN'], category: '⚾ Cubs Trip' },
-  { keywords: ['GYMNASTICS', 'HOBBYLOBBY', 'TIKTOK SHOP', 'BARNES & NOBLE', 'TJMAXX', 'TARGET'], category: '🎢 Kids/Family' },
-  { keywords: ['NSM ', 'MR.COOPER', 'MORTGAGE', 'BRGHTWHL'], category: '🏠 Rent/Mortgage' },
-  { keywords: ['LOWE\'S', 'LOWES', 'HOME DEPOT'], category: '🏠 Rent/Mortgage' },
-];
-
-const matchByDescription = (description) => {
-  if (!description) return null;
-  const upper = description.toUpperCase();
-  for (const { keywords, category } of DESCRIPTION_KEYWORD_MAP) {
-    if (keywords.some(k => upper.includes(k.toUpperCase()))) return category;
-  }
-  return null;
-};
-
-const parseCSVLine = (line) => {
-  const cols = [];
-  let current = '';
-  let inQuotes = false;
-  for (const char of line) {
-    if (char === '"') { inQuotes = !inQuotes; }
-    else if (char === ',' && !inQuotes) { cols.push(current.trim()); current = ''; }
-    else { current += char; }
-  }
-  cols.push(current.trim());
-  return cols;
-};
-
-const toISODate = (dateStr) => {
-  const parts = dateStr.replace(/"/g, '').split('/');
-  if (parts.length === 3) {
-    return `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
-  }
-  return dateStr;
-};
-
-const parseChaseCSV = (text) => {
-  const lines = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim().split('\n').filter(l => l.trim());
-
-  const headerIdx = lines.findIndex(l => {
-    const normalized = l.replace(/"/g, '').trim();
-    return normalized.startsWith('Transaction Date') ||
-           normalized.startsWith('Date,') ||
-           normalized.startsWith('Details,');
-  });
-  if (headerIdx === -1) return null;
-
-  const headers = parseCSVLine(lines[headerIdx]).map(h => h.replace(/"/g, ''));
-  const col = (name) => headers.findIndex(h => h === name);
-
-  const dateIdx = col('Transaction Date') !== -1 ? col('Transaction Date') :
-                  col('Posting Date') !== -1    ? col('Posting Date') :
-                                                  col('Date');
-  const descIdx = col('Description');
-  const amtIdx  = col('Amount');
-  const catIdx  = col('Category');
-  const typeIdx = col('Type');
-
-  if (dateIdx === -1 || descIdx === -1 || amtIdx === -1) return null;
-
-  const transactions = [];
-
-  for (let i = headerIdx + 1; i < lines.length; i++) {
-    const cols = parseCSVLine(lines[i]);
-    const amount = parseFloat(cols[amtIdx]);
-    const type = typeIdx >= 0 ? cols[typeIdx]?.replace(/"/g, '').trim() : '';
-
-    if (isNaN(amount) || amount >= 0) continue;
-    if (['Payment', 'Return', 'Credit'].includes(type)) continue;
-
-    const chaseCategory  = catIdx >= 0 ? cols[catIdx]?.replace(/"/g, '').trim() : '';
-    const description    = cols[descIdx]?.replace(/"/g, '').trim();
-    const suggestedCategory =
-      CHASE_CATEGORY_MAP[chaseCategory] || matchByDescription(description) || null;
-
-    transactions.push({
-      date: toISODate(cols[dateIdx]),
-      description,
-      amount: Math.abs(amount),
-      chaseCategory,
-      suggestedCategory,
-    });
-  }
-
-  return transactions;
-};
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  finalizeImportCategories,
+  parseChaseCSV,
+  prepareReviewTransactions,
+} from '../utils/chaseCsv';
 
 const CSVImport = ({ categories, onImport, onClose }) => {
   const [step, setStep] = useState('upload');
@@ -117,7 +13,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
   const modalRef = useRef();
   const closeButtonRef = useRef();
 
-  // Focus trap + Escape to close
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -146,7 +41,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    // Focus close button on mount
     setTimeout(() => closeButtonRef.current?.focus(), 50);
 
     return () => document.removeEventListener('keydown', handleKeyDown);
@@ -170,14 +64,7 @@ const CSVImport = ({ categories, onImport, onClose }) => {
         return;
       }
 
-      const withCategories = parsed.map(t => ({
-        ...t,
-        category: t.suggestedCategory || '',
-        isAutoMatched: !!t.suggestedCategory,
-        needsReview: !t.suggestedCategory,
-      }));
-
-      setTransactions(withCategories);
+      setTransactions(prepareReviewTransactions(parsed));
       setStep('review');
     };
     reader.readAsText(file);
@@ -190,11 +77,7 @@ const CSVImport = ({ categories, onImport, onClose }) => {
   };
 
   const handleImport = () => {
-    const toImport = transactions.map(t => ({
-      ...t,
-      category: t.category || categories[0],
-    }));
-    onImport(toImport);
+    onImport(finalizeImportCategories(transactions, categories));
     setStep('done');
   };
 
@@ -213,7 +96,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
     >
       <div ref={modalRef} className="neu-flat p-8 w-full max-w-3xl max-h-[88vh] flex flex-col gap-6">
 
-        {/* Header */}
         <div className="flex items-start justify-between">
           <div>
             <h2 id="csv-dialog-title" className="text-xl font-black text-indigo-500 uppercase tracking-tight">
@@ -235,7 +117,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
           </button>
         </div>
 
-        {/* ── UPLOAD STEP ── */}
         {step === 'upload' && (
           <div className="flex flex-col items-center justify-center gap-6 py-10">
             <div className="text-5xl" aria-hidden="true">🏦</div>
@@ -264,7 +145,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
           </div>
         )}
 
-        {/* ── REVIEW STEP ── */}
         {step === 'review' && (
           <>
             {needsReviewCount > 0 && (
@@ -338,7 +218,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
           </>
         )}
 
-        {/* ── DONE STEP ── */}
         {step === 'done' && (
           <div className="flex flex-col items-center justify-center gap-4 py-12">
             <div className="text-5xl" aria-hidden="true">✅</div>
