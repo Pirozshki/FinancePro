@@ -25,7 +25,6 @@ const TransactionForm = ({ categories, onAdd }) => {
         <p className="text-xs text-[--text-muted]">Log daily spending or income</p>
       </div>
 
-      {/* Income / Expense toggle */}
       <fieldset>
         <legend className="text-xs font-semibold text-[--text-muted] mb-1.5">Type</legend>
         <div className="neu-inset flex rounded-xl overflow-hidden">
@@ -54,7 +53,6 @@ const TransactionForm = ({ categories, onAdd }) => {
       </fieldset>
 
       <div className="space-y-4">
-        {/* Description */}
         <div className="space-y-1.5">
           <label htmlFor="txn-desc" className="text-xs font-semibold text-[--text-muted]">
             Description
@@ -69,7 +67,6 @@ const TransactionForm = ({ categories, onAdd }) => {
           />
         </div>
 
-        {/* Date */}
         <div className="space-y-1.5">
           <label htmlFor="txn-date" className="text-xs font-semibold text-[--text-muted]">
             Date
@@ -84,7 +81,6 @@ const TransactionForm = ({ categories, onAdd }) => {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          {/* Amount */}
           <div className="space-y-1.5">
             <label htmlFor="txn-amount" className="text-xs font-semibold text-[--text-muted]">
               Amount
@@ -104,7 +100,6 @@ const TransactionForm = ({ categories, onAdd }) => {
             </div>
           </div>
 
-          {/* Category — expenses only */}
           {!isIncome && (
             <div className="space-y-1.5">
               <label htmlFor="txn-category" className="text-xs font-semibold text-[--text-muted]">

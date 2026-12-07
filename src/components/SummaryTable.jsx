@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 
-// Strips noise from raw bank descriptions
 const cleanDescription = (desc) => {
   if (!desc) return desc;
   let s = desc;
@@ -29,7 +28,6 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
   const expenseItems = expenses.filter(e => e.type !== 'income');
   const incomeItems  = expenses.filter(e => e.type === 'income');
 
-  // ── Category breakdown (expenses only)
   const categoryTotals = expenseItems.reduce((acc, e) => {
     acc[e.category] = (acc[e.category] || 0) + e.amount;
     return acc;
@@ -38,12 +36,10 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
   const totalSpent = expenseItems.reduce((sum, e) => sum + e.amount, 0);
   const sortedCategories = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
 
-  // ── All transactions sorted by date
   const sortedExpenses = [...expenses].sort((a, b) =>
     new Date(b.date || 0) - new Date(a.date || 0)
   );
 
-  // ── Search filter
   const filteredExpenses = search.trim()
     ? sortedExpenses.filter(e =>
         cleanDescription(e.description)?.toLowerCase().includes(search.toLowerCase()) ||
@@ -52,7 +48,6 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
       )
     : sortedExpenses;
 
-  // ── Group filtered transactions by date
   const groupedByDate = filteredExpenses.reduce((acc, e) => {
     const key = e.date || 'Unknown';
     if (!acc[key]) acc[key] = [];
@@ -63,7 +58,6 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
   return (
     <div className="space-y-6">
 
-      {/* ── SPENDING BREAKDOWN ── */}
       <section className="neu-flat p-8 space-y-6" aria-labelledby="breakdown-heading">
         <div className="flex items-center justify-between">
           <h2 id="breakdown-heading" className="text-lg font-black text-[--text-secondary] uppercase tracking-tight">
@@ -77,7 +71,6 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
           </div>
         </div>
 
-        {/* Extra income summary */}
         {incomeItems.length > 0 && (
           <div className="neu-inset px-4 py-3 flex items-center justify-between">
             <span className="text-xs font-semibold text-[--text-muted]">Extra Income This Month</span>
@@ -146,13 +139,11 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
         )}
       </section>
 
-      {/* ── TRANSACTION LEDGER ── */}
       <section className="neu-flat p-8 space-y-6" aria-labelledby="ledger-heading">
         <div className="flex items-center justify-between gap-4">
           <h2 id="ledger-heading" className="text-lg font-black text-[--text-secondary] uppercase tracking-tight shrink-0">
             Transaction Ledger
           </h2>
-          {/* Search bar */}
           <div className="neu-inset flex items-center px-3 py-2 gap-2 flex-1 max-w-xs">
             <span className="text-[--text-faint] text-sm" aria-hidden="true">🔍</span>
             <input
@@ -204,7 +195,6 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
                             {cleanDescription(exp.description)}
                           </p>
 
-                          {/* Category — click to edit */}
                           {isEditingCat ? (
                             <select
                               autoFocus

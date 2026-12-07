@@ -15,7 +15,6 @@ const LimitManager = ({ categories, limits, income, onUpdateLimit }) => {
         <p className="text-xs text-[--text-muted]">Set a spending ceiling for each category</p>
       </div>
 
-      {/* Summary bar */}
       <div className="space-y-2">
         <div className="flex justify-between text-xs font-semibold text-[--text-muted]">
           <span>

@@ -3,7 +3,6 @@
 @tailwind utilities;
 
 :root {
-  /* Soft Slate Theme */
   --neu-bg: #e0e5ec;
   --neu-light: #ffffff;
   --neu-shadow: #a3b1c6;
@@ -29,7 +28,6 @@
   transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
-/* Skip navigation link */
 .skip-nav {
   position: absolute;
   left: -9999px;
@@ -109,7 +107,6 @@ textarea:focus-visible {
     outline-offset: 2px;
   }
 
-  /* Undo toast */
   .undo-toast {
     animation: slideUp 0.3s ease-out, fadeOut 0.3s ease-in 3.7s forwards;
   }
@@ -122,7 +119,6 @@ textarea:focus-visible {
     to   { opacity: 0; }
   }
 
-  /* Custom scrollbar */
   .custom-scrollbar::-webkit-scrollbar {
     width: 4px;
   }
@@ -134,14 +130,12 @@ textarea:focus-visible {
     border-radius: 4px;
   }
 
-  /* Hide scrollbar utility */
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-  /* Custom Cubs Theme for March */
   .cubs-theme {
-    --accent: #0E3386; /* Cubs Blue */
-    --highlight: #CC3433; /* Cubs Red */
+    --accent: #0E3386;
+    --highlight: #CC3433;
   }
 
   .cubs-theme .text-indigo-500,

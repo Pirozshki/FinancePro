@@ -36,7 +36,6 @@ const Dashboard = ({ income, expenses, limits, monthName }) => {
   return (
     <section aria-label={`${monthName} dashboard`} className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
-      {/* ── BALANCE ── */}
       <div className="neu-flat p-6 flex flex-col justify-center">
         <h3 className="text-xs font-semibold text-[--text-muted] uppercase tracking-wide mb-2">
           {monthName} Balance
@@ -49,7 +48,6 @@ const Dashboard = ({ income, expenses, limits, monthName }) => {
         </p>
       </div>
 
-      {/* ── PROJECTED LEFT ── */}
       <div className="neu-flat p-6 flex flex-col justify-center">
         <h3 className="text-xs font-semibold text-[--text-muted] uppercase tracking-wide mb-2">
           Savings Potential
@@ -73,7 +71,6 @@ const Dashboard = ({ income, expenses, limits, monthName }) => {
         )}
       </div>
 
-      {/* ── TOTAL USAGE ── */}
       <div className="neu-flat p-6 flex flex-col justify-center">
         <h3 className="text-xs font-semibold text-[--text-muted] uppercase tracking-wide mb-3">
           Total Usage
@@ -102,7 +99,6 @@ const Dashboard = ({ income, expenses, limits, monthName }) => {
         </p>
       </div>
 
-      {/* ── DONUT CHART ── */}
       <div className="neu-flat p-4 h-[180px] relative" aria-label="Spending by category chart">
         {chartData.length === 0 ? (
           <div className="h-full flex items-center justify-center">

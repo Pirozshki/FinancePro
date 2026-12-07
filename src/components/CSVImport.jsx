@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 
-// Maps Chase credit card categories to FinancePro categories
 const CHASE_CATEGORY_MAP = {
   'Food & Drink': '🍔 Dining Out',
   'Groceries': '🛒 Groceries',
@@ -15,7 +14,6 @@ const CHASE_CATEGORY_MAP = {
   'Fees & Adjustments': '⚡ Utilities',
 };
 
-// Keyword matching for checking account exports
 const DESCRIPTION_KEYWORD_MAP = [
   { keywords: ['FRYS', 'KROGER', 'JEWEL', 'TRADER JOE', 'ALDI', 'PETES FRESH', 'WHOLE FOODS', 'MARIANO', 'INSTACART', 'DOLLAR TREE', 'SCHNUCKS'], category: '🛒 Groceries' },
   { keywords: ['STARBUCKS', 'COFFEE', 'PANERA', 'PORTILLO', 'JERSEY MIKE', 'NANCYS PIZZA', 'NANCYS PIZZERIA', 'GRAZIANO', 'TST*', 'HOOLIGANS', 'MAROUF', 'HARAZ', 'PEIXOTO', 'GOST', 'BILLY GOAT', 'CIELO CONCESSIONS', 'RESTAURANT', 'PIZZERIA', 'TAVERN'], category: '🍔 Dining Out' },
@@ -117,7 +115,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
   const modalRef = useRef();
   const closeButtonRef = useRef();
 
-  // Focus trap + Escape to close
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -146,7 +143,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    // Focus close button on mount
     setTimeout(() => closeButtonRef.current?.focus(), 50);
 
     return () => document.removeEventListener('keydown', handleKeyDown);
@@ -213,7 +209,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
     >
       <div ref={modalRef} className="neu-flat p-8 w-full max-w-3xl max-h-[88vh] flex flex-col gap-6">
 
-        {/* Header */}
         <div className="flex items-start justify-between">
           <div>
             <h2 id="csv-dialog-title" className="text-xl font-black text-indigo-500 uppercase tracking-tight">
@@ -235,7 +230,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
           </button>
         </div>
 
-        {/* ── UPLOAD STEP ── */}
         {step === 'upload' && (
           <div className="flex flex-col items-center justify-center gap-6 py-10">
             <div className="text-5xl" aria-hidden="true">🏦</div>
@@ -264,7 +258,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
           </div>
         )}
 
-        {/* ── REVIEW STEP ── */}
         {step === 'review' && (
           <>
             {needsReviewCount > 0 && (
@@ -338,7 +331,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
           </>
         )}
 
-        {/* ── DONE STEP ── */}
         {step === 'done' && (
           <div className="flex flex-col items-center justify-center gap-4 py-12">
             <div className="text-5xl" aria-hidden="true">✅</div>
