@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { parseMoney } from '../utils/money';
 
 const TransactionForm = ({ categories, onAdd }) => {
   const [form, setForm] = useState({
@@ -12,7 +13,7 @@ const TransactionForm = ({ categories, onAdd }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.description || !form.amount) return;
-    onAdd({ ...form, id: Date.now(), amount: Number(form.amount) });
+    onAdd({ ...form, id: Date.now(), amount: parseMoney(form.amount) });
     setForm(prev => ({ ...prev, description: '', amount: '' }));
   };
 

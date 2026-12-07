@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { formatCurrency, parseMoney } from '../utils/money';
 
-// Maps Chase credit card categories to FinancePro categories
 const CHASE_CATEGORY_MAP = {
   'Food & Drink': '🍔 Dining Out',
   'Groceries': '🛒 Groceries',
@@ -15,7 +15,6 @@ const CHASE_CATEGORY_MAP = {
   'Fees & Adjustments': '⚡ Utilities',
 };
 
-// Keyword matching for checking account exports
 const DESCRIPTION_KEYWORD_MAP = [
   { keywords: ['FRYS', 'KROGER', 'JEWEL', 'TRADER JOE', 'ALDI', 'PETES FRESH', 'WHOLE FOODS', 'MARIANO', 'INSTACART', 'DOLLAR TREE', 'SCHNUCKS'], category: '🛒 Groceries' },
   { keywords: ['STARBUCKS', 'COFFEE', 'PANERA', 'PORTILLO', 'JERSEY MIKE', 'NANCYS PIZZA', 'NANCYS PIZZERIA', 'GRAZIANO', 'TST*', 'HOOLIGANS', 'MAROUF', 'HARAZ', 'PEIXOTO', 'GOST', 'BILLY GOAT', 'CIELO CONCESSIONS', 'RESTAURANT', 'PIZZERIA', 'TAVERN'], category: '🍔 Dining Out' },
@@ -86,10 +85,11 @@ const parseChaseCSV = (text) => {
 
   for (let i = headerIdx + 1; i < lines.length; i++) {
     const cols = parseCSVLine(lines[i]);
-    const amount = parseFloat(cols[amtIdx]);
+    const rawAmount = cols[amtIdx];
+    const amount = parseMoney(rawAmount);
     const type = typeIdx >= 0 ? cols[typeIdx]?.replace(/"/g, '').trim() : '';
 
-    if (isNaN(amount) || amount >= 0) continue;
+    if (!rawAmount || Number.isNaN(Number(String(rawAmount).replace(/[^0-9.+-]/g, ''))) || amount >= 0) continue;
     if (['Payment', 'Return', 'Credit'].includes(type)) continue;
 
     const chaseCategory  = catIdx >= 0 ? cols[catIdx]?.replace(/"/g, '').trim() : '';
@@ -117,7 +117,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
   const modalRef = useRef();
   const closeButtonRef = useRef();
 
-  // Focus trap + Escape to close
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -146,7 +145,6 @@ const CSVImport = ({ categories, onImport, onClose }) => {
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    // Focus close button on mount
     setTimeout(() => closeButtonRef.current?.focus(), 50);
 
     return () => document.removeEventListener('keydown', handleKeyDown);
@@ -296,7 +294,7 @@ const CSVImport = ({ categories, onImport, onClose }) => {
                         {t.description}
                       </td>
                       <td className="px-3 py-2 text-right font-black text-indigo-500 text-sm whitespace-nowrap tabular-nums">
-                        ${t.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatCurrency(t.amount)}
                       </td>
                       <td className="px-3 py-2">
                         <select
