@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "lint": "eslint src",
     "test": "node --test src/**/*.test.js"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.18",
+    "eslint": "^10.16.0",
     "postcss": "^8.4.35",
     "supabase": "^2.76.5",
     "tailwindcss": "^3.4.1",

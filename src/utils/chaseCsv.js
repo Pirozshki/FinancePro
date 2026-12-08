@@ -1,3 +1,5 @@
+import { parseMoney } from './money.js';
+
 const CHASE_CATEGORY_MAP = {
   'Food & Drink': '🍔 Dining Out',
   'Groceries': '🛒 Groceries',
@@ -111,10 +113,11 @@ export const parseChaseCSV = (text) => {
 
   for (let i = headerIdx + 1; i < lines.length; i++) {
     const cols = parseCSVLine(lines[i]);
-    const amount = Number.parseFloat(cols[amtIdx]);
+    const rawAmount = cols[amtIdx];
+    const amount = parseMoney(rawAmount);
     const type = typeIdx >= 0 ? cols[typeIdx]?.replace(/"/g, '').trim() : '';
 
-    if (Number.isNaN(amount) || amount >= 0) continue;
+    if (!rawAmount || Number.isNaN(Number(String(rawAmount).replace(/[^0-9.+-]/g, ''))) || amount >= 0) continue;
     if (['Payment', 'Return', 'Credit'].includes(type)) continue;
 
     const chaseCategory = catIdx >= 0 ? cols[catIdx]?.replace(/"/g, '').trim() : '';

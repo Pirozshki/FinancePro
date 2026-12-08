@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { formatCurrency } from '../utils/money';
 import {
   finalizeImportCategories,
   parseChaseCSV,
@@ -176,7 +177,7 @@ const CSVImport = ({ categories, onImport, onClose }) => {
                         {t.description}
                       </td>
                       <td className="px-3 py-2 text-right font-black text-indigo-500 text-sm whitespace-nowrap tabular-nums">
-                        ${t.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatCurrency(t.amount)}
                       </td>
                       <td className="px-3 py-2">
                         <select
