@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabaseClient';
 import Dashboard from './components/Dashboard';
 import TransactionForm from './components/TransactionForm';
 import SummaryTable from './components/SummaryTable';
 import LimitManager from './components/LimitManager';
 import CSVImport from './components/CSVImport';
+import { parseMoney } from './utils/money';
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -19,7 +20,6 @@ const App = () => {
   const undoTimerRef = useRef(null);
   const csvButtonRef = useRef(null);
 
-  // Initial Fetch & Real-time Subscription
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -61,7 +61,6 @@ const App = () => {
     return () => supabase.removeChannel(channel);
   }, []);
 
-  // Save changes to cloud
   useEffect(() => {
     if (!loading && data) {
       setSaveStatus('saving');
@@ -85,7 +84,6 @@ const App = () => {
     }
   }, [data, loading]);
 
-  // System Theme Sync
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = (e) => {
@@ -128,7 +126,6 @@ const App = () => {
   };
 
   const deleteTransaction = (id) => {
-    // Save for undo
     const itemToDelete = activeMonthData.expenses.find(e => e.id === id);
     if (itemToDelete) {
       setUndoItem({ item: itemToDelete, month: currentMonth });
@@ -300,7 +297,7 @@ const App = () => {
                       aria-label="Monthly income amount"
                       className="bg-transparent text-right font-bold text-green-500 w-28 text-lg"
                       value={data.income}
-                      onChange={(e) => setData(prev => ({ ...prev, income: Number(e.target.value) }))}
+                      onChange={(e) => setData(prev => ({ ...prev, income: parseMoney(e.target.value) }))}
                     />
                   </div>
                 </div>
