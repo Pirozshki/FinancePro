@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabaseClient';
 import Dashboard from './components/Dashboard';
 import TransactionForm from './components/TransactionForm';
 import SummaryTable from './components/SummaryTable';
 import LimitManager from './components/LimitManager';
 import CSVImport from './components/CSVImport';
+import { parseMoney } from './utils/money';
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -291,7 +292,7 @@ const App = () => {
                       aria-label="Monthly income amount"
                       className="bg-transparent text-right font-bold text-green-500 w-28 text-lg"
                       value={data.income}
-                      onChange={(e) => setData(prev => ({ ...prev, income: Number(e.target.value) }))}
+                      onChange={(e) => setData(prev => ({ ...prev, income: parseMoney(e.target.value) }))}
                     />
                   </div>
                 </div>

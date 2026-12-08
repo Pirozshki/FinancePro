@@ -1,8 +1,9 @@
 import React from 'react';
+import { addMoney, formatCurrency, parseMoney, sumMoney } from '../utils/money';
 
 const LimitManager = ({ categories, limits, income, onUpdateLimit }) => {
-  const totalBudgeted = Object.values(limits || {}).reduce((a, b) => a + b, 0);
-  const remaining = income - totalBudgeted;
+  const totalBudgeted = sumMoney(Object.values(limits || {}), (v) => v);
+  const remaining = addMoney(income, -totalBudgeted);
   const budgetPct = income > 0 ? Math.min((totalBudgeted / income) * 100, 100) : 0;
   const isOverBudget = totalBudgeted > income;
 
@@ -18,12 +19,12 @@ const LimitManager = ({ categories, limits, income, onUpdateLimit }) => {
       <div className="space-y-2">
         <div className="flex justify-between text-xs font-semibold text-[--text-muted]">
           <span>
-            ${totalBudgeted.toLocaleString()} budgeted
+            {formatCurrency(totalBudgeted, { fractionDigits: 0 })} budgeted
           </span>
           <span className={isOverBudget ? 'text-red-500' : ''}>
             {isOverBudget
-              ? `$${(totalBudgeted - income).toLocaleString()} over income`
-              : `$${remaining.toLocaleString()} unallocated`}
+              ? `${formatCurrency(addMoney(totalBudgeted, -income), { fractionDigits: 0 })} over income`
+              : `${formatCurrency(remaining, { fractionDigits: 0 })} unallocated`}
           </span>
         </div>
         <div
@@ -65,7 +66,7 @@ const LimitManager = ({ categories, limits, income, onUpdateLimit }) => {
                   placeholder="0"
                   aria-label={`Budget limit for ${cat}`}
                   value={limits[cat] || ''}
-                  onChange={(e) => onUpdateLimit(cat, Number(e.target.value) || 0)}
+                  onChange={(e) => onUpdateLimit(cat, parseMoney(e.target.value))}
                   className="bg-transparent text-sm font-bold text-indigo-500 text-right w-20"
                 />
               </div>

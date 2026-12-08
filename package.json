@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint src tailwind.config.js",
-    "test": "node --test scripts/**/*.test.js"
+    "test": "node --test scripts/**/*.test.js src/**/*.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.95.3",

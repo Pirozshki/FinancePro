@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatCurrency, sumMoney, summarizeMonth } from '../utils/money';
 
 const cleanDescription = (desc) => {
   if (!desc) return desc;
@@ -18,22 +19,15 @@ const formatDate = (dateStr) => {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };
 
-const formatCurrency = (val) =>
-  '$' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete, onUpdateCategory }) => {
   const [search, setSearch] = useState('');
   const [editingCategoryId, setEditingCategoryId] = useState(null);
 
-  const expenseItems = expenses.filter(e => e.type !== 'income');
-  const incomeItems  = expenses.filter(e => e.type === 'income');
+  const { expenseItems, incomeItems, totalExp: totalSpent, categoryTotals } = summarizeMonth({
+    expenses,
+    limits: categoryLimits,
+  });
 
-  const categoryTotals = expenseItems.reduce((acc, e) => {
-    acc[e.category] = (acc[e.category] || 0) + e.amount;
-    return acc;
-  }, {});
-
-  const totalSpent = expenseItems.reduce((sum, e) => sum + e.amount, 0);
   const sortedCategories = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
 
   const sortedExpenses = [...expenses].sort((a, b) =>
@@ -75,7 +69,7 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
           <div className="neu-inset px-4 py-3 flex items-center justify-between">
             <span className="text-xs font-semibold text-[--text-muted]">Extra Income This Month</span>
             <span className="text-sm font-black text-green-500 tabular-nums">
-              +{formatCurrency(incomeItems.reduce((s, e) => s + e.amount, 0))}
+              {formatCurrency(sumMoney(incomeItems), { signed: true })}
             </span>
           </div>
         )}
@@ -112,7 +106,7 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
                       </span>
                       {hasLimit && (
                         <span className="text-xs text-[--text-faint] font-medium">
-                          / ${limit.toLocaleString()}
+                          / {formatCurrency(limit, { fractionDigits: 0 })}
                         </span>
                       )}
                     </div>
@@ -229,7 +223,7 @@ const SummaryTable = ({ expenses, categoryLimits = {}, categories = [], onDelete
                         </div>
 
                         <span className={`text-sm font-black whitespace-nowrap tabular-nums ${isIncome ? 'text-green-500' : 'text-indigo-500'}`}>
-                          {isIncome ? '+' : ''}{formatCurrency(exp.amount)}
+                          {formatCurrency(exp.amount, { signed: isIncome })}
                         </span>
                         <button
                           onClick={() => onDelete && onDelete(exp.id)}
