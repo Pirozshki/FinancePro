@@ -197,7 +197,6 @@ const App = () => {
       <a href="#main-content" className="skip-nav">Skip to main content</a>
 
       <div className="max-w-7xl mx-auto space-y-10">
-        {/* ── HEADER ── */}
         <header className="flex flex-col md:flex-row justify-between items-center gap-6 px-4">
           <div className="flex flex-col">
             <h1 className="text-3xl md:text-4xl font-black tracking-tight text-indigo-500">
@@ -219,7 +218,6 @@ const App = () => {
             </div>
           </div>
 
-          {/* Month navigation */}
           <nav aria-label="Month navigation" className="flex items-center gap-1">
             <div className="neu-flat p-1.5 flex items-center gap-1 overflow-x-auto max-w-sm no-scrollbar">
               {months.map(m => (
@@ -258,7 +256,6 @@ const App = () => {
           </div>
         </header>
 
-        {/* CSV Import Modal */}
         {showCSVImport && (
           <CSVImport
             categories={data.categories}
@@ -270,7 +267,6 @@ const App = () => {
           />
         )}
 
-        {/* ── MAIN CONTENT ── */}
         <main id="main-content">
           <Dashboard
             income={data.income}
@@ -282,7 +278,6 @@ const App = () => {
           <div className="flex flex-col lg:flex-row gap-10 items-start mt-10">
             <aside className="w-full lg:w-1/3 space-y-10" aria-label="Controls">
 
-              {/* Income input */}
               <section className="neu-flat p-8 space-y-5" aria-labelledby="income-heading">
                 <h2 id="income-heading" className="text-xs font-bold text-[--text-muted] uppercase tracking-widest">
                   Monthly Income
@@ -325,7 +320,6 @@ const App = () => {
         </main>
       </div>
 
-      {/* Undo toast */}
       {undoItem && (
         <div
           className="undo-toast fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 px-5 py-3 rounded-2xl shadow-lg"
